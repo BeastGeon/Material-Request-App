@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>자재 신청 보드</title>
+  <style>
+    :root {
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --accent-hover: #4338ca;
+      --bg: #f5f6fa;
+      --card: #ffffff;
+      --text: #1f2430;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --radius: 16px;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.06);
+      --shadow-hover: 0 4px 12px rgba(16, 24, 40, 0.10), 0 12px 32px rgba(16, 24, 40, 0.10);
+      --page-gradient: linear-gradient(180deg, #dbeafe 0%, #eff6ff 45%, #ffffff 100%);
+      --input-bg: #fafbfc;
+    }
+
+    [data-theme="dark"] {
+      --accent: #818cf8;
+      --accent-soft: #1e2540;
+      --accent-hover: #a5b4fc;
+      --bg: #0f1420;
+      --card: #171d2b;
+      --text: #e5e7eb;
+      --text-muted: #9199a8;
+      --border: #2a3242;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+      --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.45);
+      --page-gradient: linear-gradient(180deg, #131b2e 0%, #101623 45%, #0d111a 100%);
+      --input-bg: #0f1420;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo",
+        "Malgun Gothic", "맑은 고딕", sans-serif;
+      background: var(--page-gradient);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: color .25s;
+    }
+
+    /* ===== 헤더 ===== */
+    header {
+      width: 100%;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      transition: background .25s, border-color .25s;
+    }
+    .form-card,
+    .request-card,
+    .empty-state {
+      transition: background .25s, border-color .25s, box-shadow .15s, transform .15s;
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      white-space: nowrap;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .team-badge {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 8px 14px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .theme-toggle {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      transition: background .15s, border-color .15s, transform .12s;
+    }
+    .theme-toggle:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .theme-toggle:active { transform: scale(0.92); }
+
+    /* ===== 레이아웃 ===== */
+    main {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* ===== 왼쪽 컬럼 / 로그인 카드 ===== */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: sticky;
+      top: 88px;
+    }
+    .auth-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      transition: background .25s, border-color .25s;
+    }
+    .auth-card h2 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .auth-card .sub { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+    .auth-buttons { display: flex; gap: 10px; margin-top: 6px; }
+    .auth-buttons .submit-btn { flex: 1; margin-top: 0; }
+    .ghost-btn {
+      flex: 1;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background .15s, transform .08s;
+    }
+    .ghost-btn:hover { border-color: var(--accent); }
+    .ghost-btn:active { transform: scale(0.985); }
+    .auth-msg {
+      margin-top: 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 10px 12px;
+      border-radius: 10px;
+    }
+    .auth-msg.error { color: #b91c1c; background: #fef2f2; }
+    .auth-msg.info  { color: var(--accent); background: var(--accent-soft); }
+
+    /* 헤더 사용자 박스 */
+    .user-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .role-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .role-badge.role-admin { color: #b45309; background: #fef3c7; }
+    .role-badge.role-user  { color: var(--accent); background: var(--accent-soft); }
+    .user-email {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .logout-btn {
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      cursor: pointer;
+      transition: border-color .15s, color .15s, background .15s;
+    }
+    .logout-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* 로그아웃 상태에서 신청 폼 비활성화 표시 */
+    .form-card.locked { opacity: .55; pointer-events: none; }
+
+    /* ===== 신청 폼 카드 ===== */
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+    .form-card h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .form-card .sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #374151;
+    }
+    .field input {
+      width: 100%;
+      padding: 11px 14px;
+      font-size: 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--input-bg);
+      color: var(--text);
+      transition: border-color .15s, box-shadow .15s, background .15s;
+      font-family: inherit;
+    }
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--card);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .submit-btn {
+      width: 100%;
+      margin-top: 6px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background .15s, transform .08s;
+      font-family: inherit;
+    }
+    .submit-btn:hover { background: var(--accent-hover); }
+    .submit-btn:active { transform: scale(0.985); }
+
+    /* ===== 신청 목록 ===== */
+    .list-section { min-width: 0; }
+    .list-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding: 0 4px;
+    }
+    .list-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .list-header .count {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .list-toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .status-filter {
+      flex-shrink: 0;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-family: inherit;
+      font-weight: 600;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      cursor: pointer;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .status-filter:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .my-only {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+      cursor: pointer;
+      user-select: none;
+    }
+    .my-only input { cursor: pointer; accent-color: var(--accent); }
+
+    .request-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .request-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: box-shadow .15s, transform .15s;
+    }
+    .request-card:hover {
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+    }
+    .card-main { flex: 1; min-width: 0; }
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .material-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+    .qty-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+    .card-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .card-meta .dot { color: #d1d5db; }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-wait {
+      color: #4b5563;
+      background: #e5e7eb;
+    }
+    .badge-progress {
+      color: #1d4ed8;
+      background: #dbeafe;
+    }
+    .badge-done {
+      color: #047857;
+      background: #d1fae5;
+    }
+    .status-btn {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+      transition: border-color .15s, color .15s, background .15s;
+    }
+    .status-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .delete-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 17px;
+      padding: 6px;
+      border-radius: 8px;
+      line-height: 1;
+      opacity: .55;
+      transition: opacity .15s, background .15s;
+    }
+    .delete-btn:hover {
+      opacity: 1;
+      background: #fef2f2;
+    }
+
+    /* ===== 빈 상태 ===== */
+    .empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 64px 24px;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+    .empty-state .icon {
+      font-size: 44px;
+      margin-bottom: 14px;
+      opacity: .6;
+    }
+    .empty-state .title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .empty-state .desc {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    /* 목록이 비었을 때 활성화하려면 <body class="is-empty"> 사용 */
+    body.is-empty .request-list { display: none; }
+    body.is-empty .empty-state { display: flex; }
+
+    /* ===== 반응형 ===== */
+    @media (max-width: 760px) {
+      main {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding: 20px 16px 48px;
+      }
+      .left-col { position: static; }
+      .header-inner { padding: 14px 16px; }
+      .brand-name { font-size: 17px; }
+      .request-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .card-actions {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">📋</div>
+        <span class="brand-name">자재 신청 보드</span>
+      </div>
+      <div class="header-right">
+        <span class="team-badge">SKE 개발팀</span>
+        <div class="user-box" id="userBox" hidden>
+          <span class="role-badge" id="roleBadge" hidden></span>
+          <span class="user-email" id="userEmail"></span>
+          <button id="logoutBtn" class="logout-btn">로그아웃</button>
+        </div>
+        <button id="themeToggle" class="theme-toggle" title="테마 전환" aria-label="라이트/다크 모드 전환">
+          <span class="theme-icon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+   <div class="left-col">
+    <!-- 로그인 / 회원가입 (로그아웃 상태일 때만 표시) -->
+    <section class="auth-card" id="authCard">
+      <h2>로그인</h2>
+      <p class="sub">신청하려면 로그인이 필요합니다.</p>
+      <div class="field">
+        <label for="authEmail">이메일</label>
+        <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="authPassword">비밀번호</label>
+        <input type="password" id="authPassword" placeholder="6자 이상" autocomplete="current-password" />
+      </div>
+      <div class="auth-buttons">
+        <button type="button" id="loginBtn" class="submit-btn">로그인</button>
+        <button type="button" id="signupBtn" class="ghost-btn">회원가입</button>
+      </div>
+      <p class="auth-msg" id="authMsg" hidden></p>
+    </section>
+
+    <!-- 신청 폼 -->
+    <section class="form-card">
+      <h2>새 자재 신청</h2>
+      <p class="sub">필요한 자재를 신청해 주세요.</p>
+      <form id="requestForm">
+        <div class="field">
+          <label for="material">자재명</label>
+          <input type="text" id="material" placeholder="예) A4 용지" />
+        </div>
+        <div class="field">
+          <label for="quantity">수량</label>
+          <input type="number" id="quantity" placeholder="예) 5" min="1" />
+        </div>
+        <div class="field">
+          <label for="requester">신청자</label>
+          <input type="text" id="requester" placeholder="이름을 입력하세요" />
+        </div>
+        <button type="submit" class="submit-btn">신청하기</button>
+      </form>
+    </section>
+   </div>
+
+    <!-- 신청 목록 -->
+    <section class="list-section">
+      <div class="list-header">
+        <h2>신청 목록</h2>
+        <span class="count" id="requestCount">불러오는 중…</span>
+      </div>
+
+      <!-- 검색 + 상태 필터 -->
+      <div class="list-toolbar">
+        <input type="search" id="searchInput" class="search-input"
+               placeholder="🔍 자재명 검색" autocomplete="off" />
+        <select id="statusFilter" class="status-filter">
+          <option value="">전체 상태</option>
+          <option value="대기">대기</option>
+          <option value="승인">승인</option>
+          <option value="완료">완료</option>
+        </select>
+        <label class="my-only" id="myOnlyWrap" hidden>
+          <input type="checkbox" id="myOnlyToggle" />
+          <span>내 신청만</span>
+        </label>
+      </div>
+
+      <!-- Supabase에서 불러온 신청이 여기에 렌더링됩니다 -->
+      <div class="request-list" id="requestList"></div>
+
+      <!-- 빈 상태 (목록이 비었을 때 표시) -->
+      <div class="empty-state">
+        <div class="icon" id="emptyIcon">📭</div>
+        <div class="title" id="emptyTitle">아직 신청이 없습니다</div>
+        <div class="desc" id="emptyDesc">왼쪽 폼에서 첫 자재를 신청해 보세요.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Supabase JS 클라이언트 (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- 설정 값 (env.js — .gitignore 처리됨. env.example.js 참고) -->
+  <script src="env.js"></script>
+  <script>
+    (function () {
+      // ===== Supabase 설정 (env.js 의 window.ENV 에서 읽음) =====
+      var SUPABASE_URL = (window.ENV && window.ENV.SUPABASE_URL) || '';
+      var SUPABASE_KEY = (window.ENV && window.ENV.SUPABASE_KEY) || '';
+      if (!SUPABASE_URL || !SUPABASE_KEY) {
+        alert('Supabase 설정을 찾을 수 없습니다.\nenv.example.js 를 env.js 로 복사한 뒤 값을 채워 주세요.');
+        return;
+      }
+      var db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+      var form = document.getElementById('requestForm');
+      var listEl = document.getElementById('requestList');
+      var countEl = document.getElementById('requestCount');
+      var submitBtn = form.querySelector('.submit-btn');
+      var searchInput = document.getElementById('searchInput');
+      var statusFilter = document.getElementById('statusFilter');
+      var emptyTitle = document.getElementById('emptyTitle');
+      var emptyDesc = document.getElementById('emptyDesc');
+      var emptyIcon = document.getElementById('emptyIcon');
+
+      // 인증 관련 요소
+      var authCard = document.getElementById('authCard');
+      var authEmail = document.getElementById('authEmail');
+      var authPassword = document.getElementById('authPassword');
+      var loginBtn = document.getElementById('loginBtn');
+      var signupBtn = document.getElementById('signupBtn');
+      var authMsg = document.getElementById('authMsg');
+      var userBox = document.getElementById('userBox');
+      var userEmail = document.getElementById('userEmail');
+      var roleBadge = document.getElementById('roleBadge');
+      var logoutBtn = document.getElementById('logoutBtn');
+      var formCard = document.querySelector('.form-card');
+      var myOnlyWrap = document.getElementById('myOnlyWrap');
+      var myOnlyToggle = document.getElementById('myOnlyToggle');
+
+      // HTML 특수문자 이스케이프 (입력값이 마크업을 깨뜨리지 않도록)
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      // 상태 → 배지 색상 클래스
+      var STATUS_ORDER = ['대기', '승인', '완료'];
+      function badgeClass(status) {
+        if (status === '승인') return 'badge-progress'; // 파랑
+        if (status === '완료') return 'badge-done';      // 초록
+        return 'badge-wait';                              // 대기 = 회색
+      }
+      // 다음 상태(순환): 대기 → 승인 → 완료 → 대기
+      function nextStatus(status) {
+        var i = STATUS_ORDER.indexOf(status);
+        return STATUS_ORDER[(i + 1) % STATUS_ORDER.length];
+      }
+
+      // 신청일시를 YYYY-MM-DD 형식으로
+      function fmtDate(iso) {
+        if (!iso) return '';
+        var d = new Date(iso);
+        var m = String(d.getMonth() + 1).padStart(2, '0');
+        var day = String(d.getDate()).padStart(2, '0');
+        return d.getFullYear() + '-' + m + '-' + day;
+      }
+
+      // 현재 필터가 적용된 상태인지
+      function hasActiveFilter() {
+        return searchInput.value.trim() !== '' || statusFilter.value !== '' || myOnlyToggle.checked;
+      }
+
+      // 목록 렌더링
+      function render(rows) {
+        countEl.textContent = '총 ' + rows.length + '건';
+        document.body.classList.toggle('is-empty', rows.length === 0);
+
+        // 빈 상태 문구: 검색/필터 중이면 '검색 결과 없음', 아니면 '신청 없음'
+        if (hasActiveFilter()) {
+          emptyIcon.textContent = '🔍';
+          emptyTitle.textContent = '검색 결과가 없습니다';
+          emptyDesc.textContent = '검색어나 상태 필터를 바꿔 보세요.';
+        } else {
+          emptyIcon.textContent = '📭';
+          emptyTitle.textContent = '아직 신청이 없습니다';
+          emptyDesc.textContent = '왼쪽 폼에서 첫 자재를 신청해 보세요.';
+        }
+
+        listEl.innerHTML = rows.map(function (r) {
+          var status = r.status || '대기';
+          var next = nextStatus(status);
+          var mine = currentUser && r.user_id === currentUser.id;
+
+          // 상태 변경 버튼: 관리자만
+          var statusBtnHtml = isAdmin()
+            ? '<button class="status-btn" title="상태 변경" ' +
+                'data-id="' + r.id + '" data-next="' + esc(next) + '">' +
+                next + '(으)로 →</button>'
+            : '';
+
+          // 삭제 버튼: 관리자는 전부, 신청자는 자기 신청만
+          var deleteBtnHtml = (isAdmin() || mine)
+            ? '<button class="delete-btn" title="삭제" data-id="' + r.id + '">🗑</button>'
+            : '';
+
+          return '' +
+            '<article class="request-card">' +
+              '<div class="card-main">' +
+                '<div class="card-title-row">' +
+                  '<span class="material-name">' + esc(r.material_name) + '</span>' +
+                  '<span class="qty-tag">' + esc(r.quantity) + '개</span>' +
+                '</div>' +
+                '<div class="card-meta">' +
+                  '<span>👤 ' + esc(r.requester) + '</span>' +
+                  '<span class="dot">·</span>' +
+                  '<span>📅 ' + fmtDate(r.created_at) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="card-actions">' +
+                '<span class="badge ' + badgeClass(status) + '">' + esc(status) + '</span>' +
+                statusBtnHtml +
+                deleteBtnHtml +
+              '</div>' +
+            '</article>';
+        }).join('');
+      }
+
+      // Supabase에서 신청 목록 불러오기 (검색어 + 상태 필터 적용)
+      async function loadRequests() {
+        var term = searchInput.value.trim();
+        var status = statusFilter.value;
+
+        var query = db
+          .from('material_requests')
+          .select('id, material_name, quantity, requester, created_at, status, user_id');
+
+        if (term) query = query.ilike('material_name', '%' + term + '%'); // 대소문자 무시 부분검색
+        if (status) query = query.eq('status', status);                    // 상태 정확히 일치
+        if (myOnlyToggle.checked && currentUser) query = query.eq('user_id', currentUser.id); // 내 신청만
+
+        var res = await query.order('created_at', { ascending: false });
+
+        if (res.error) {
+          console.error(res.error);
+          countEl.textContent = '불러오기 실패';
+          listEl.innerHTML = '<p style="color:var(--text-muted);padding:24px;text-align:center;">' +
+            '목록을 불러오지 못했습니다: ' + esc(res.error.message) + '</p>';
+          return;
+        }
+        render(res.data || []);
+      }
+
+      // 신청하기 → Supabase에 저장
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        if (!currentUser) { alert('로그인 후 신청할 수 있습니다.'); return; }
+
+        var material = document.getElementById('material').value.trim();
+        var quantity = document.getElementById('quantity').value;
+        var requester = document.getElementById('requester').value.trim();
+
+        if (!material || !quantity || !requester) {
+          alert('자재명, 수량, 신청자를 모두 입력해 주세요.');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = '저장 중…';
+
+        var res = await db.from('material_requests').insert({
+          material_name: material,
+          quantity: parseInt(quantity, 10),
+          requester: requester,
+          user_id: currentUser.id
+        });
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = '신청하기';
+
+        if (res.error) {
+          console.error(res.error);
+          alert('저장에 실패했습니다: ' + res.error.message);
+          return;
+        }
+
+        form.reset();
+        await loadRequests();
+      });
+
+      // 상태 변경 / 삭제 (이벤트 위임)
+      listEl.addEventListener('click', async function (e) {
+        // 상태 변경 버튼
+        var statusBtn = e.target.closest('.status-btn');
+        if (statusBtn) {
+          var sid = statusBtn.getAttribute('data-id');
+          var next = statusBtn.getAttribute('data-next');
+          statusBtn.disabled = true;
+          var up = await db.from('material_requests').update({ status: next }).eq('id', sid);
+          if (up.error) {
+            console.error(up.error);
+            alert('상태 변경에 실패했습니다: ' + up.error.message);
+            statusBtn.disabled = false;
+            return;
+          }
+          await loadRequests(); // 배지·버튼 즉시 갱신
+          return;
+        }
+
+        // 삭제 버튼
+        var btn = e.target.closest('.delete-btn');
+        if (!btn) return;
+        if (!confirm('이 신청을 삭제할까요?')) return;
+
+        var id = btn.getAttribute('data-id');
+        var res = await db.from('material_requests').delete().eq('id', id);
+        if (res.error) {
+          console.error(res.error);
+          alert('삭제에 실패했습니다: ' + res.error.message);
+          return;
+        }
+        await loadRequests();
+      });
+
+      // 검색: 입력이 멈추면(300ms) 조회 (타이핑마다 요청 방지)
+      var searchTimer;
+      searchInput.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(loadRequests, 300);
+      });
+
+      // 상태 필터: 고르는 즉시 조회
+      statusFilter.addEventListener('change', loadRequests);
+
+      // ===== 인증 =====
+      function showAuthMsg(text, type) {
+        authMsg.textContent = text;
+        authMsg.className = 'auth-msg ' + (type || 'info');
+        authMsg.hidden = false;
+      }
+      function clearAuthMsg() {
+        authMsg.hidden = true;
+        authMsg.textContent = '';
+      }
+
+      var currentUser = null;
+      var currentRole = null; // '관리자' | '신청자' | null
+      function isAdmin() { return currentRole === '관리자'; }
+
+      // 로그인 여부 + 역할에 따라 화면 갱신
+      async function reflectAuth(session) {
+        var user = session && session.user;
+        currentUser = user || null;
+
+        if (user) {
+          // 프로필에서 역할 조회
+          var pr = await db.from('profiles').select('role').eq('id', user.id).single();
+          currentRole = (pr.data && pr.data.role) || '신청자';
+
+          userEmail.textContent = user.email;
+          roleBadge.textContent = currentRole;
+          roleBadge.className = 'role-badge ' + (isAdmin() ? 'role-admin' : 'role-user');
+          roleBadge.hidden = false;
+          userBox.hidden = false;
+          authCard.hidden = true;
+          formCard.classList.remove('locked');
+          myOnlyWrap.hidden = false;
+
+          // 신청자 칸을 이메일로 자동 채움(비어 있을 때만)
+          var reqEl = document.getElementById('requester');
+          if (!reqEl.value) reqEl.value = user.email;
+        } else {
+          // 로그아웃 상태
+          currentRole = null;
+          userBox.hidden = true;
+          roleBadge.hidden = true;
+          authCard.hidden = false;
+          formCard.classList.add('locked'); // 신청 폼 잠금
+          myOnlyWrap.hidden = true;
+          myOnlyToggle.checked = false;
+        }
+
+        await loadRequests(); // 역할/로그인 상태가 바뀌면 목록·버튼 갱신
+      }
+
+      loginBtn.addEventListener('click', async function () {
+        clearAuthMsg();
+        var email = authEmail.value.trim();
+        var pw = authPassword.value;
+        if (!email || !pw) { showAuthMsg('이메일과 비밀번호를 입력해 주세요.', 'error'); return; }
+
+        loginBtn.disabled = true;
+        var res = await db.auth.signInWithPassword({ email: email, password: pw });
+        loginBtn.disabled = false;
+
+        if (res.error) { showAuthMsg('로그인 실패: ' + res.error.message, 'error'); return; }
+        authPassword.value = '';
+      });
+
+      signupBtn.addEventListener('click', async function () {
+        clearAuthMsg();
+        var email = authEmail.value.trim();
+        var pw = authPassword.value;
+        if (!email || !pw) { showAuthMsg('이메일과 비밀번호를 입력해 주세요.', 'error'); return; }
+
+        signupBtn.disabled = true;
+        var res = await db.auth.signUp({ email: email, password: pw });
+        signupBtn.disabled = false;
+
+        if (res.error) { showAuthMsg('회원가입 실패: ' + res.error.message, 'error'); return; }
+        // 이메일 인증이 켜져 있으면 세션이 바로 생기지 않음
+        if (!res.data.session) {
+          showAuthMsg('가입 완료! 이메일 인증이 필요할 수 있습니다. 메일함을 확인한 뒤 로그인하세요.', 'info');
+        }
+        authPassword.value = '';
+      });
+
+      logoutBtn.addEventListener('click', async function () {
+        await db.auth.signOut();
+      });
+
+      // '내 신청만' 토글: 켜고 끌 때마다 조회
+      myOnlyToggle.addEventListener('change', loadRequests);
+
+      // 로그인/로그아웃 + 최초 세션(INITIAL_SESSION)까지 여기서 처리.
+      // 콜백 안에서 다른 Supabase 호출 시 교착이 생길 수 있어 defer 처리.
+      db.auth.onAuthStateChange(function (_event, session) {
+        setTimeout(function () { reflectAuth(session); }, 0);
+      });
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var toggle = document.getElementById('themeToggle');
+      var icon = toggle.querySelector('.theme-icon');
+
+      // 저장된 설정이 있으면 사용, 없으면 시스템 설정을 따름
+      var saved = localStorage.getItem('theme');
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var theme = saved || (prefersDark ? 'dark' : 'light');
+
+      function apply(t) {
+        root.setAttribute('data-theme', t);
+        icon.textContent = t === 'dark' ? '☀️' : '🌙';
+        toggle.title = t === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환';
+      }
+
+      apply(theme);
+
+      toggle.addEventListener('click', function () {
+        theme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('theme', theme);
+        apply(theme);
+      });
+    })();
+  </script>
+</body>
+</html>
